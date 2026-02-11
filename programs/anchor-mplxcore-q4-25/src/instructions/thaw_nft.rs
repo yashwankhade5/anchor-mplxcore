@@ -42,9 +42,10 @@ pub struct ThawNft<'info> {
 
 impl<'info> ThawNft<'info> {
     pub fn thaw_nft(&mut self) -> Result<()> {
-         let signers_seeds:&[&[&[u8]]] =&[&[b"collection_authority",self.authority.key.as_ref(),&[self.collection_authority.bump]]];
+         let signers_seeds:&[&[&[u8]]] =&[&[b"collection_authority",self.collection.key.as_ref(),&[self.collection_authority.bump]]];
 
-        UpdatePluginV1CpiBuilder::new(&self.core_program).asset(&self.asset).collection(Some(&self.collection)).payer(&self.authority.to_account_info()).system_program(&self.system_program.to_account_info()).plugin(Plugin::FreezeDelegate(FreezeDelegate { frozen: false })).invoke_signed(signers_seeds)?;
+        UpdatePluginV1CpiBuilder::new(&self.core_program).asset(&self.asset).collection(Some(&self.collection)).payer(&self.authority.to_account_info())
+        .authority(Some(&self.collection_authority.to_account_info())).system_program(&self.system_program.to_account_info()).plugin(Plugin::FreezeDelegate(FreezeDelegate { frozen: false })).invoke_signed(signers_seeds)?;
 
         Ok(())
     }
