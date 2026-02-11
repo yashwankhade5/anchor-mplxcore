@@ -7,15 +7,45 @@ use mpl_core::{
 
 use crate::{error::MPLXCoreError, state::CollectionAuthority};
 
-// #[derive(Accounts)]
-// pub struct ThawNft<'info> {
-//    // TODO
-// }
+#[derive(Accounts)]
+pub struct ThawNft<'info> {
+   #[account(
+        mut,
+        constraint = collection_authority.creator == authority.key() @MPLXCoreError::NotAuthorized,
+   )]
+   pub authority: Signer<'info>,
+    #[account(mut)]
+    /// CHECK: Account verified by Core Program
+   pub asset: UncheckedAccount<'info>,
 
-// impl<'info> ThawNft<'info> {
-//     pub fn thaw_nft(&mut self) -> Result<()> {
-//         // TODO
+    #[account(
+        mut,
+        constraint = collection.owner == &CORE_PROGRAM_ID @MPLXCoreError::InvalidCollection,
+        constraint = !collection.data_is_empty() @MPLXCoreError::NotAuthorized,
+   )]
+   /// CHECK: Account verified by Core Program
+   pub collection: UncheckedAccount<'info>,
 
-//         Ok(())
-//     }
-// }
+  
+ #[account(
+        mut,
+        seeds = [b"collection_authority", collection.key.as_ref()],
+        bump = collection_authority.bump, 
+   )]
+   pub collection_authority: Account<'info, CollectionAuthority>,
+
+     #[account(address = CORE_PROGRAM_ID)]
+   /// CHECK: This is core program
+   pub core_program: UncheckedAccount<'info>,
+   pub system_program: Program<'info, System>,
+}
+
+impl<'info> ThawNft<'info> {
+    pub fn thaw_nft(&mut self) -> Result<()> {
+         let signers_seeds:&[&[&[u8]]] =&[&[b"collection_authority",self.authority.key.as_ref(),&[self.collection_authority.bump]]];
+
+        UpdatePluginV1CpiBuilder::new(&self.core_program).asset(&self.asset).collection(Some(&self.collection)).payer(&self.authority.to_account_info()).system_program(&self.system_program.to_account_info()).plugin(Plugin::FreezeDelegate(FreezeDelegate { frozen: false })).invoke_signed(signers_seeds)?;
+
+        Ok(())
+    }
+}
